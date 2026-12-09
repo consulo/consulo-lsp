@@ -8,7 +8,6 @@ import com.intellij.platform.lsp.impl.LspClientManagerImpl;
 import com.intellij.platform.lsp.impl.LspServerCapabilitiesKt;
 import consulo.application.dumb.DumbAware;
 import consulo.application.progress.ProgressManager;
-import consulo.application.util.function.Processor;
 import consulo.content.scope.SearchScope;
 import consulo.ide.navigation.ChooseByNameContributorEx;
 import consulo.language.psi.PsiFile;
@@ -26,18 +25,18 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * {@code isAvailableNow(Project)} is not part of the {@link ChooseByNameContributorEx} API and is kept as a plain method.
  */
 public abstract class LspWorkspaceSymbolContributor implements ChooseByNameContributorEx, DumbAware {
-
     public boolean isAvailableNow(Project project) {
         return LspClientManagerImpl.getInstanceImpl(project).hasInitializingOrRunningClients();
     }
 
     @Override
-    public void processNames(Processor<String> processor, FindSymbolParameters parameters) {
+    public void processNames(Predicate<String> processor, FindSymbolParameters parameters) {
         Project project = parameters.getProject();
         String query = parameters.getCompletePattern();
         // skipping the processor.process early helps to reduce complexity from the platform side
@@ -45,17 +44,17 @@ public abstract class LspWorkspaceSymbolContributor implements ChooseByNameContr
             return;
         }
 
-        processor.process(query);
+        processor.test(query);
     }
 
     @Override
-    public void processNames(Processor<String> processor, SearchScope scope, @Nullable IdFilter filter) {
+    public void processNames(Predicate<String> processor, SearchScope scope, @Nullable IdFilter filter) {
         // ignore as it should not be called,
-        // because LspWorkspaceSymbolContributor.processNames(Processor<in String>, FindSymbolParameters) is called instead
+        // because LspWorkspaceSymbolContributor.processNames(Predicate<in String>, FindSymbolParameters) is called instead
     }
 
     @Override
-    public void processElementsWithName(String name, Processor<NavigationItem> processor, FindSymbolParameters parameters) {
+    public void processElementsWithName(String name, Predicate<NavigationItem> processor, FindSymbolParameters parameters) {
         Project project = parameters.getProject();
         SearchScope scope = parameters.getSearchScope();
         List<LspClientImpl> clients = new ArrayList<>();
@@ -74,7 +73,7 @@ public abstract class LspWorkspaceSymbolContributor implements ChooseByNameContr
         for (LspClientImpl client : clients) {
             ProgressManager.checkCanceled();
             for (NavigationItem item : getWorkspaceSymbols(client, scope, name)) {
-                processor.process(item);
+                processor.test(item);
             }
         }
     }
