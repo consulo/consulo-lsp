@@ -1,6 +1,11 @@
 // Copyright 2000-2025 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.platform.lsp.api.customization;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.platform.lsp.api.LspClient;
 import com.intellij.platform.lsp.api.LspServer;
 import com.intellij.platform.lsp.util.Lsp4jUtilKt;
@@ -76,35 +81,28 @@ public final class LspWorkspaceSymbolNavigationItem implements NavigationItem {
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        VirtualFile virtualFile = resolveVirtualFile();
-        if (virtualFile == null) {
-            return;
-        }
-        Either<Location, WorkspaceSymbolLocation> location = myWorkspaceSymbol.getLocation();
-        Range range = location.getLeft() != null ? location.getLeft().getRange() : null;
-        Project project = myLspClient.getProject();
-        if (range != null) {
-            Document document = FileDocumentManager.getInstance().getDocument(virtualFile);
-            Integer offset = document != null ? Lsp4jUtilKt.getOffsetInDocument(document, range.getStart()) : null;
-            int startOffset = offset != null ? offset : 0;
-            OpenFileDescriptor openDescriptor = OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(startOffset).build();
-            FileEditorManager.getInstance(project).openTextEditor(openDescriptor, requestFocus);
-        }
-        else {
-            FileEditorManager.getInstance(project).openFile(virtualFile, requestFocus);
-        }
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.navigationTo(request -> {
+            VirtualFile virtualFile = resolveVirtualFile();
+            if (virtualFile == null) {
+                return null;
+            }
+            Either<Location, WorkspaceSymbolLocation> location = myWorkspaceSymbol.getLocation();
+            Range range = location.getLeft() != null ? location.getLeft().getRange() : null;
+            Project project = myLspClient.getProject();
+            int startOffset = 0;
+            if (range != null) {
+                Document document = FileDocumentManager.getInstance().getDocument(virtualFile);
+                Integer offset = document != null ? Lsp4jUtilKt.getOffsetInDocument(document, range.getStart()) : null;
+                startOffset = offset != null ? offset : 0;
+            }
+            return OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(startOffset).build();
+        });
     }
 
     @Override
-    public boolean canNavigate() {
-        return true;
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return canNavigate();
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.SOURCE;
     }
 
     private @Nullable String getUri() {

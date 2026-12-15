@@ -1,6 +1,11 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.platform.lsp.impl.features.navigation;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import consulo.language.pom.PomNamedTarget;
 import consulo.language.psi.PsiFile;
 import consulo.navigation.OpenFileDescriptorFactory;
@@ -46,26 +51,22 @@ public class LspGotoImplementationTarget implements PomNamedTarget {
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
-        VirtualFile virtualFile = myPsiFile.getVirtualFile();
-        if (virtualFile == null) {
-            return;
-        }
-        OpenFileDescriptorFactory.getInstance(myPsiFile.getProject())
-            .newBuilder(virtualFile)
-            .offset(myOffsetInFile)
-            .build()
-            .navigate(requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.navigationTo(request -> {
+            VirtualFile virtualFile = myPsiFile.getVirtualFile();
+            if (virtualFile == null) {
+                return null;
+            }
+            return OpenFileDescriptorFactory.getInstance(myPsiFile.getProject())
+                .newBuilder(virtualFile)
+                .offset(myOffsetInFile)
+                .build();
+        });
     }
 
     @Override
-    public boolean canNavigate() {
-        return myPsiFile.getVirtualFile() != null;
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return canNavigate();
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.of(myPsiFile.getVirtualFile() != null);
     }
 
     @Override

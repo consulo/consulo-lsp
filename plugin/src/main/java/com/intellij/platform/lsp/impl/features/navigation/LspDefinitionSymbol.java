@@ -1,5 +1,9 @@
 package com.intellij.platform.lsp.impl.features.navigation;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.intellij.platform.lsp.util.Lsp4jUtilKt;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.document.Document;
@@ -101,18 +105,13 @@ public class LspDefinitionSymbol extends FakePsiElement implements LspNavigation
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
-        new LspDefinitionNavigationTarget(myProject, myTargetFile, myTargetSelectionRange).navigate(requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return new LspDefinitionNavigationTarget(myProject, myTargetFile, myTargetSelectionRange).navigateAsync();
     }
 
     @Override
-    public boolean canNavigate() {
-        return myTargetFile.isValid();
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return canNavigate();
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.of(myTargetFile.isValid());
     }
 
     @Override
@@ -177,22 +176,15 @@ public class LspDefinitionSymbol extends FakePsiElement implements LspNavigation
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            Navigatable request = navigationRequest();
-            if (request != null) {
-                request.navigate(requestFocus);
-            }
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.navigationTo(request -> navigationRequest());
         }
 
         @Override
-        public boolean canNavigate() {
-            return myTargetFile.isValid();
+        public NavigateOptions calcNavigateOptions() {
+            return NavigateOptions.of(myTargetFile.isValid());
         }
 
-        @Override
-        public boolean canNavigateToSource() {
-            return canNavigate();
-        }
     }
 
     private static String getTargetPresentableText(VirtualFile targetFile, @Nullable Range targetSelectionRange) {

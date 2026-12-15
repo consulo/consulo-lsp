@@ -1,5 +1,9 @@
 package com.intellij.platform.lsp.impl.features.navigation;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.language.impl.psi.FakePsiElement;
 import consulo.language.psi.PsiDirectory;
@@ -75,18 +79,13 @@ public class LspPathDocumentLinkSymbol extends FakePsiElement implements LspNavi
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
-        new LspDocumentLinkNavigationTarget(myProject, myTargetFileOrDir).navigate(requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return new LspDocumentLinkNavigationTarget(myProject, myTargetFileOrDir).navigateAsync();
     }
 
     @Override
-    public boolean canNavigate() {
-        return myTargetFileOrDir.isValid();
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return canNavigate() && !myTargetFileOrDir.isDirectory();
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.of(myTargetFileOrDir.isValid(), myTargetFileOrDir.isValid() && !myTargetFileOrDir.isDirectory());
     }
 
     @Override
@@ -143,21 +142,17 @@ public class LspPathDocumentLinkSymbol extends FakePsiElement implements LspNavi
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            Navigatable request = navigationRequest();
-            if (request != null && request.canNavigate()) {
-                request.navigate(requestFocus);
-            }
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.navigationTo(request -> {
+                Navigatable target = navigationRequest();
+                return target != null && target.calcNavigateOptions().canNavigate() ? target : null;
+            });
         }
 
         @Override
-        public boolean canNavigate() {
-            return myTargetFileOrDir.isValid();
+        public NavigateOptions calcNavigateOptions() {
+            return NavigateOptions.of(myTargetFileOrDir.isValid(), myTargetFileOrDir.isValid() && !myTargetFileOrDir.isDirectory());
         }
 
-        @Override
-        public boolean canNavigateToSource() {
-            return canNavigate() && !myTargetFileOrDir.isDirectory();
-        }
     }
 }

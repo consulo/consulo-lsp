@@ -1,5 +1,10 @@
 package com.intellij.platform.lsp.impl.features.navigation;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.platform.lsp.localize.LspLocalize;
 import com.intellij.platform.lsp.api.LspClient;
 import com.intellij.platform.lsp.api.customization.LspGoToDefinitionCustomizer;
@@ -146,14 +151,15 @@ public class LspImplicitReferenceProvider implements GotoDeclarationHandler {
         }
 
         @Override
-        public boolean canNavigate() {
-            return mySearchTarget.isValid();
+        public NavigateOptions calcNavigateOptions() {
+            return mySearchTarget.isValid() ? NavigateOptions.NAVIGATE : NavigateOptions.NONE;
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            FindManager.getInstance(getProject()).findUsages(mySearchTarget, false);
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.uiNavigation(request -> FindManager.getInstance(getProject()).findUsages(mySearchTarget, false));
         }
+
     }
 
     /**

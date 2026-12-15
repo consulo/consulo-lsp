@@ -1,6 +1,11 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.platform.lsp.impl.features.documentSymbol;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import com.intellij.platform.lsp.api.customization.LspSymbolKindCustomizer;
 import com.intellij.platform.lsp.impl.LspClientImpl;
 import com.intellij.platform.lsp.util.Lsp4jUtilKt;
@@ -217,22 +222,18 @@ public class LspNavBarModelExtension implements NavBarModelExtension {
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            OpenFileDescriptorFactory.getInstance(myPsiFile.getProject())
-                .newBuilder(myPsiFile.getViewProvider().getVirtualFile())
-                .offset(mySelectionOffset)
-                .build()
-                .navigate(requestFocus);
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.navigationTo(request -> myPsiFile.isValid()
+                ? OpenFileDescriptorFactory.getInstance(myPsiFile.getProject())
+                    .newBuilder(myPsiFile.getViewProvider().getVirtualFile())
+                    .offset(mySelectionOffset)
+                    .build()
+                : null);
         }
 
         @Override
-        public boolean canNavigate() {
-            return myPsiFile.isValid();
-        }
-
-        @Override
-        public boolean canNavigateToSource() {
-            return canNavigate();
+        public NavigateOptions calcNavigateOptions() {
+            return NavigateOptions.of(myPsiFile.isValid());
         }
 
         List<LspDocumentSymbolPsiElement> children() {

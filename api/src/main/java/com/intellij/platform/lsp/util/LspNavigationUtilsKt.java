@@ -59,7 +59,7 @@ public final class LspNavigationUtilsKt {
             .line(location.getRange().getStart().getLine())
             .column(location.getRange().getStart().getCharacter())
             .build();
-        FileEditorManager.getInstance(client.getProject()).openTextEditor(descriptor, true);
+        FileEditorManager.getInstance(client.getProject()).openTextEditorAsync(descriptor, true);
     }
 
     /**

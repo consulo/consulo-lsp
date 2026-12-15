@@ -1,5 +1,9 @@
 package com.intellij.platform.lsp.impl.features.navigation;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.language.impl.psi.FakePsiElement;
 import consulo.language.psi.PsiElement;
@@ -43,13 +47,13 @@ public class LspOpenBrowserNavigatableSymbol extends FakePsiElement implements L
     public List<Navigatable> getNavigationTargets(Project project) {
         return List.of(new Navigatable() {
             @Override
-            public boolean canNavigate() {
-                return true;
+            public NavigateOptions calcNavigateOptions() {
+                return NavigateOptions.NAVIGATE;
             }
 
             @Override
-            public void navigate(boolean requestFocus) {
-                BrowserUtil.browse(myUrl);
+            public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+                return Navigatable.uiNavigation(request -> BrowserUtil.browse(myUrl));
             }
         });
     }
@@ -81,18 +85,13 @@ public class LspOpenBrowserNavigatableSymbol extends FakePsiElement implements L
     }
 
     @Override
-    public boolean canNavigate() {
-        return true;
+    public NavigateOptions calcNavigateOptions() {
+        return NavigateOptions.NAVIGATE;
     }
 
     @Override
-    public boolean canNavigateToSource() {
-        return false;
-    }
-
-    @Override
-    public void navigate(boolean requestFocus) {
-        BrowserUtil.browse(myUrl);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.uiNavigation(request -> BrowserUtil.browse(myUrl));
     }
 
     @Override

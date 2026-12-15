@@ -1,5 +1,9 @@
 package com.intellij.platform.lsp.impl.features.hierarchy;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.intellij.platform.lsp.impl.LspClientImpl;
 import com.intellij.platform.lsp.impl.features.navigation.LspNavigationUtilKt;
 import consulo.annotation.access.RequiredReadAction;
@@ -76,24 +80,25 @@ public class LspHierarchyNodeDescriptor extends HierarchyNodeDescriptor implemen
 
     @Override
     @RequiredReadAction
-    public boolean canNavigate() {
+    public NavigateOptions calcNavigateOptions() {
         if (myItem == null) {
-            return false;
+            return NavigateOptions.NONE;
         }
-        return !myItem.getUri().isEmpty();
+        return NavigateOptions.of(!myItem.getUri().isEmpty());
     }
 
     @Override
-    @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        if (myItem == null) {
-            return;
-        }
-        VirtualFile targetFile = myClient.getDescriptor().findFileByUri(myItem.getUri());
-        if (targetFile == null) {
-            return;
-        }
-        LspNavigationUtilKt.navigateToLspPosition(targetFile, getProject(), myItem.getSelectionRange().getStart(), requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return Navigatable.uiNavigation(request -> {
+            if (myItem == null) {
+                return;
+            }
+            VirtualFile targetFile = myClient.getDescriptor().findFileByUri(myItem.getUri());
+            if (targetFile == null) {
+                return;
+            }
+            LspNavigationUtilKt.navigateToLspPosition(targetFile, getProject(), myItem.getSelectionRange().getStart(), request.requestFocus());
+        });
     }
 
     protected @Nullable Image getIcon(PsiElement element) {

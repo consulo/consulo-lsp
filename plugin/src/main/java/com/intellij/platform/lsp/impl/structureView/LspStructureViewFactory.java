@@ -1,6 +1,11 @@
 // Copyright 2000-2026 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.platform.lsp.impl.structureView;
 
+import consulo.navigation.Navigatable;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.intellij.platform.lsp.impl.features.documentSymbol.LspStructureViewSupport;
 import com.intellij.platform.lsp.util.Lsp4jUtilKt;
 import consulo.annotation.access.RequiredReadAction;
@@ -210,19 +215,16 @@ public class LspStructureViewFactory implements StructureViewBuilderProvider {
         }
 
         @Override
-        public void navigate(boolean requestFocus) {
-            myPsiFile.navigate(requestFocus);
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return myPsiFile.navigateAsync();
         }
 
         @Override
-        public boolean canNavigate() {
-            return myPsiFile.canNavigate();
+        @RequiredReadAction
+        public NavigateOptions calcNavigateOptions() {
+            return myPsiFile.calcNavigateOptions();
         }
 
-        @Override
-        public boolean canNavigateToSource() {
-            return myPsiFile.canNavigateToSource();
-        }
     }
 
     private static final class LspDocumentSymbolTreeElement implements StructureViewTreeElement {
@@ -283,18 +285,14 @@ public class LspStructureViewFactory implements StructureViewBuilderProvider {
         }
 
         @Override
-        public boolean canNavigate() {
-            return canNavigateToSource();
+        public NavigateOptions calcNavigateOptions() {
+            return NavigateOptions.SOURCE;
         }
 
         @Override
-        public boolean canNavigateToSource() {
-            return true;
+        public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+            return Navigatable.uiNavigation(request -> mySupport.navigate(mySymbol.getSelectionRange().getStart(), request.requestFocus()));
         }
 
-        @Override
-        public void navigate(boolean requestFocus) {
-            mySupport.navigate(mySymbol.getSelectionRange().getStart(), requestFocus);
-        }
     }
 }

@@ -49,7 +49,7 @@ public final class LspNavigationUtilKt {
 
         Integer offset = Lsp4jUtilKt.getOffsetInDocument(document, position);
         if (offset != null) {
-            FileEditorManager.getInstance(project).openEditor(
+            FileEditorManager.getInstance(project).openEditorAsync(
                 OpenFileDescriptorFactory.getInstance(project).newBuilder(virtualFile).offset(offset).build(),
                 requestFocus
             );

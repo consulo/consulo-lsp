@@ -1,5 +1,6 @@
 package com.intellij.platform.lsp.impl;
 
+import consulo.ui.UIAccess;
 import com.intellij.platform.lsp.api.LspServerNotificationsHandler;
 import com.intellij.platform.lsp.api.LspServerState;
 import com.intellij.platform.lsp.impl.features.LspFeaturesRefreshing;
@@ -320,8 +321,14 @@ public class LspServerNotificationsHandlerImpl implements LspServerNotifications
                         if (result.isDone()) {
                             return;
                         }
-                        boolean opened = openFile(file, !Boolean.FALSE.equals(params.getTakeFocus()), params.getSelection());
-                        result.complete(new ShowDocumentResult(opened));
+                        openFile(file, !Boolean.FALSE.equals(params.getTakeFocus()), params.getSelection()).whenComplete((opened, error) -> {
+                            if (error != null) {
+                                result.completeExceptionally(error);
+                            }
+                            else {
+                                result.complete(new ShowDocumentResult(opened));
+                            }
+                        });
                     }
                     catch (Throwable t) {
                         result.completeExceptionally(t);
@@ -342,12 +349,12 @@ public class LspServerNotificationsHandlerImpl implements LspServerNotifications
     }
 
     /**
-     * Opens {@code file} in an editor and selects {@code selection}. Returns {@code false} when no text editor opens.
+     * Opens {@code file} in an editor and selects {@code selection}. Gives {@code false} when no text editor opens.
      */
     @RequiredUIAccess
-    private boolean openFile(VirtualFile file, boolean focusEditor, @Nullable Range selection) {
+    private CompletableFuture<Boolean> openFile(VirtualFile file, boolean focusEditor, @Nullable Range selection) {
         if (!file.isValid()) {
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
 
         if (selection != null) {
@@ -357,17 +364,20 @@ public class LspServerNotificationsHandlerImpl implements LspServerNotifications
                 Integer endOffset = Lsp4jUtilKt.getOffsetInDocument(document, selection.getEnd());
                 if (startOffset != null && endOffset != null) {
                     OpenFileDescriptor descriptor = OpenFileDescriptorFactory.getInstance(myProject).newBuilder(file).offset(startOffset).build();
-                    Editor editor = FileEditorManager.getInstance(myProject).openTextEditor(descriptor, focusEditor);
-                    if (editor != null && !startOffset.equals(endOffset)) {
-                        editor.getSelectionModel().setSelection(startOffset, endOffset);
-                    }
-                    return editor != null;
+                    UIAccess uiAccess = UIAccess.current();
+                    return FileEditorManager.getInstance(myProject).openTextEditorAsync(descriptor, focusEditor).thenApplyAsync(editor -> {
+                        if (editor != null && !editor.isDisposed() && !startOffset.equals(endOffset)
+                            && endOffset <= editor.getDocument().getTextLength()) {
+                            editor.getSelectionModel().setSelection(startOffset, endOffset);
+                        }
+                        return editor != null;
+                    }, uiAccess);
                 }
             }
         }
 
         OpenFileDescriptor descriptor = OpenFileDescriptorFactory.getInstance(myProject).newBuilder(file).build();
-        return FileEditorManager.getInstance(myProject).openTextEditor(descriptor, focusEditor) != null;
+        return FileEditorManager.getInstance(myProject).openTextEditorAsync(descriptor, focusEditor).thenApply(editor -> editor != null);
     }
 
     @Override

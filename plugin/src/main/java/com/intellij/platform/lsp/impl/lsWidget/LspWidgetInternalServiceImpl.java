@@ -103,6 +103,6 @@ public class LspWidgetInternalServiceImpl extends LspWidgetInternalService {
         LightVirtualFile file = new LightVirtualFile(fileName, PlainTextFileType.INSTANCE, errorOutput != null ? errorOutput : "");
         FileEditorManager fileEditorManager = FileEditorManager.getInstance(lspClient.getProject());
         OpenFileDescriptor openDescriptor = OpenFileDescriptorFactory.getInstance(lspClient.getProject()).newBuilder(file).build();
-        fileEditorManager.openTextEditor(openDescriptor, true);
+        fileEditorManager.openTextEditorAsync(openDescriptor, true);
     }
 }

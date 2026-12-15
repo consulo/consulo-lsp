@@ -15,6 +15,10 @@
  */
 package com.intellij.platform.lsp.impl.features.workspaceSymbol;
 
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.language.impl.psi.FakePsiElement;
 import consulo.language.psi.PsiElement;
@@ -71,19 +75,14 @@ public final class LspWorkspaceSymbolPsiElement extends FakePsiElement implement
     }
 
     @Override
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return myItem.navigateAsync();
+    }
+
+    @Override
     @RequiredReadAction
-    public void navigate(boolean requestFocus) {
-        myItem.navigate(requestFocus);
-    }
-
-    @Override
-    public boolean canNavigate() {
-        return myItem.canNavigate();
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return myItem.canNavigateToSource();
+    public NavigateOptions calcNavigateOptions() {
+        return myItem.calcNavigateOptions();
     }
 
     @Override

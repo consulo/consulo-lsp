@@ -1,5 +1,6 @@
 package com.intellij.platform.lsp.impl.features.inlayHint;
 
+import consulo.ui.UIAccess;
 import com.intellij.platform.lsp.api.LspClientDescriptor;
 import com.intellij.platform.lsp.api.customization.LspInlayHintCustomizer;
 import com.intellij.platform.lsp.api.customization.LspInlayHintSupport;
@@ -220,13 +221,15 @@ public final class LspInlayHintRenderingKt {
 
         FileEditorManager fileEditorManager = FileEditorManager.getInstance(project);
         OpenFileDescriptor openDescriptor = OpenFileDescriptorFactory.getInstance(project).newBuilder(targetFile).build();
-        Editor editor = fileEditorManager.openTextEditor(openDescriptor, true);
-        // runs on the EDT, so it may touch the editor directly
-        if (editor != null && targetRange != null) {
-            Integer offset = Lsp4jUtilKt.getOffsetInDocument(editor.getDocument(), targetRange.getStart());
-            if (offset != null) {
-                editor.getCaretModel().moveToOffset(offset);
+        UIAccess uiAccess = UIAccess.current();
+        // the editor is not available at once, the caret is moved when the file is opened
+        fileEditorManager.openTextEditorAsync(openDescriptor, true).whenCompleteAsync((editor, error) -> {
+            if (error == null && editor != null && !editor.isDisposed() && targetRange != null) {
+                Integer offset = Lsp4jUtilKt.getOffsetInDocument(editor.getDocument(), targetRange.getStart());
+                if (offset != null) {
+                    editor.getCaretModel().moveToOffset(offset);
+                }
             }
-        }
+        }, uiAccess);
     }
 }
