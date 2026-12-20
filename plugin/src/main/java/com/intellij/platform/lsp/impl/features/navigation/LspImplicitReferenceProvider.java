@@ -1,11 +1,5 @@
 package com.intellij.platform.lsp.impl.features.navigation;
 
-import consulo.util.concurrent.coroutine.Coroutine;
-import consulo.navigation.NavigationResult;
-import consulo.navigation.NavigationRequest;
-import consulo.navigation.NavigateOptions;
-import consulo.navigation.Navigatable;
-import com.intellij.platform.lsp.localize.LspLocalize;
 import com.intellij.platform.lsp.api.LspClient;
 import com.intellij.platform.lsp.api.customization.LspGoToDefinitionCustomizer;
 import com.intellij.platform.lsp.api.customization.LspGoToDefinitionSupport;
@@ -16,6 +10,7 @@ import com.intellij.platform.lsp.impl.LspClientManagerImpl;
 import com.intellij.platform.lsp.impl.LspServerCapabilitiesKt;
 import com.intellij.platform.lsp.impl.features.usages.LspSearchTarget;
 import com.intellij.platform.lsp.impl.features.usages.LspSearchTargetsRule;
+import com.intellij.platform.lsp.localize.LspLocalize;
 import com.intellij.platform.lsp.util.Lsp4jUtilKt;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
@@ -27,19 +22,22 @@ import consulo.component.ProcessCanceledException;
 import consulo.document.Document;
 import consulo.document.FileDocumentManager;
 import consulo.document.util.TextRange;
+import consulo.find.FindManager;
 import consulo.language.editor.inject.EditorWindow;
 import consulo.language.editor.navigation.GotoDeclarationHandler;
 import consulo.language.file.inject.VirtualFileWindow;
+import consulo.language.impl.psi.FakePsiElement;
 import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
-import consulo.language.impl.psi.FakePsiElement;
-import consulo.find.FindManager;
-import consulo.localize.LocalizeValue;
+import consulo.navigation.Navigatable;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigationResult;
 import consulo.project.Project;
 import consulo.ui.ex.action.IdeActions;
-import consulo.util.lang.function.ThrowableSupplier;
+import consulo.util.concurrent.coroutine.Coroutine;
 import consulo.virtualFileSystem.VirtualFile;
 import org.eclipse.lsp4j.LocationLink;
 import org.eclipse.lsp4j.Range;
@@ -212,7 +210,7 @@ public class LspImplicitReferenceProvider implements GotoDeclarationHandler {
         }
         try {
             return ProgressManager.getInstance().runProcessWithProgressSynchronously(
-                (ThrowableSupplier<T, RuntimeException>) () -> ReadAction.compute(computation::get),
+                () -> ReadAction.compute(computation::get),
                 LspLocalize.lspResolvingReferenceProgressTitle(),
                 true,
                 project

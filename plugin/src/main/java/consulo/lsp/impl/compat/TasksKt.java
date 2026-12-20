@@ -20,7 +20,6 @@ import consulo.application.progress.ProgressManager;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 import consulo.ui.annotation.RequiredUIAccess;
-import consulo.util.lang.function.ThrowableSupplier;
 import org.jspecify.annotations.Nullable;
 
 import java.util.concurrent.CancellationException;
@@ -46,12 +45,7 @@ public final class TasksKt {
      */
     @RequiredUIAccess
     public static <T extends @Nullable Object> T runWithModalProgressBlocking(Project project, LocalizeValue title, Supplier<T> action) {
-        return ProgressManager.getInstance().runProcessWithProgressSynchronously(
-            (ThrowableSupplier<T, RuntimeException>) action::get,
-            title,
-            true,
-            project
-        );
+        return ProgressManager.getInstance().runProcessWithProgressSynchronously(action::get, title, true, project);
     }
 
     /**
