@@ -13,7 +13,6 @@ import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.lsp.impl.compat.ActionContextElement;
 import consulo.project.Project;
-import consulo.util.lang.function.ThrowableSupplier;
 import org.eclipse.lsp4j.CodeAction;
 import org.jspecify.annotations.Nullable;
 
@@ -108,7 +107,7 @@ public abstract class LspIntentionActionWrapperBase implements IntentionAction, 
     public static <T> @Nullable T computeUnderModalProgress(Project project, Supplier<T> computation) {
         try {
             return ProgressManager.getInstance().runProcessWithProgressSynchronously(
-                (ThrowableSupplier<T, RuntimeException>) () -> ReadAction.compute(computation::get),
+                () -> ReadAction.compute(computation::get),
                 LspLocalize.lspCodeActionsProgressTitle(),
                 true,
                 project

@@ -21,7 +21,6 @@ import consulo.language.file.inject.VirtualFileWindow;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.project.Project;
-import consulo.util.lang.function.ThrowableSupplier;
 import consulo.virtualFileSystem.VirtualFile;
 import org.eclipse.lsp4j.SelectionRange;
 import org.jspecify.annotations.Nullable;
@@ -94,7 +93,7 @@ public class LspWordSelectionHandler implements ExtendWordSelectionHandler {
         }
         try {
             return ProgressManager.getInstance().runProcessWithProgressSynchronously(
-                (ThrowableSupplier<T, RuntimeException>) () -> ReadAction.compute(computation::get),
+                () -> ReadAction.compute(computation::get),
                 LspLocalize.lspSelectionRangeProgressTitle(),
                 true,
                 project

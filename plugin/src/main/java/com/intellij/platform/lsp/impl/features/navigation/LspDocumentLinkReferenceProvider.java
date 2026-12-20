@@ -20,7 +20,6 @@ import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.project.Project;
-import consulo.util.lang.function.ThrowableSupplier;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jspecify.annotations.Nullable;
 
@@ -106,7 +105,7 @@ public class LspDocumentLinkReferenceProvider implements GotoDeclarationHandler 
         }
         try {
             return ProgressManager.getInstance().runProcessWithProgressSynchronously(
-                (ThrowableSupplier<T, RuntimeException>) () -> ReadAction.compute(computation::get),
+                () -> ReadAction.compute(computation::get),
                 LspLocalize.lspResolvingReferenceProgressTitle(),
                 true,
                 project
