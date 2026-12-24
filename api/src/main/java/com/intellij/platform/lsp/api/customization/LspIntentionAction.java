@@ -12,6 +12,8 @@ import consulo.document.Document;
 import consulo.document.FileDocumentManager;
 import consulo.language.editor.FileModificationService;
 import consulo.language.editor.intention.IntentionAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
+import consulo.language.psi.PsiDocumentManager;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.logging.Logger;
@@ -478,8 +480,53 @@ public class LspIntentionAction implements IntentionAction {
         return document;
     }
 
-    // TODO intention preview: apply the edits to a non-physical copy of the file once IntentionAction
-    //  supports a preview API.
+    @Override
+    @RequiredReadAction
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile nonPhysicalPsiFile) {
+        Map<String, Document> uriToDocumentMap = myUriToDocumentMap;
+        if (uriToDocumentMap == null) {
+            return IntentionPreviewInfo.EMPTY;
+        }
+        Document physicalDocument = PsiDocumentManager.getInstance(project).getDocument(nonPhysicalPsiFile.getOriginalFile());
+        if (physicalDocument == null || !uriToDocumentMap.containsValue(physicalDocument)) {
+            return IntentionPreviewInfo.EMPTY;
+        }
+
+        invokeForPreview(nonPhysicalPsiFile.getFileDocument(), physicalDocument, uriToDocumentMap);
+        return IntentionPreviewInfo.DIFF;
+    }
+
+    private void invokeForPreview(Document nonPhysicalDocument, Document physicalDocument, Map<String, Document> uriToDocumentMap) {
+        WorkspaceEdit workspaceEdit = getCodeAction().getEdit();
+        if (workspaceEdit == null) {
+            return;
+        }
+
+        Map<String, List<TextEdit>> changes = workspaceEdit.getChanges();
+        if (changes != null) {
+            for (Map.Entry<String, List<TextEdit>> entry : changes.entrySet()) {
+                if (physicalDocument != uriToDocumentMap.get(entry.getKey())) {
+                    continue;
+                }
+                if (!Lsp4jUtilKt.applyTextEdits(nonPhysicalDocument, entry.getValue())) {
+                    return;
+                }
+            }
+        }
+
+        List<Either<TextDocumentEdit, ResourceOperation>> documentChanges = workspaceEdit.getDocumentChanges();
+        if (documentChanges != null) {
+            for (Either<TextDocumentEdit, ResourceOperation> editOrResourceOperation : documentChanges) {
+                TextDocumentEdit textDocumentEdit = editOrResourceOperation.getLeft();
+                if (textDocumentEdit == null || physicalDocument != uriToDocumentMap.get(textDocumentEdit.getTextDocument().getUri())) {
+                    continue;
+                }
+                if (!Lsp4jUtilKt.applySimpleTextEdits(nonPhysicalDocument, textDocumentEdit.getEdits())) {
+                    return;
+                }
+            }
+        }
+    }
 
     private static boolean isNotEmpty(@Nullable Map<?, ?> map) {
         return map != null && !map.isEmpty();

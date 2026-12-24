@@ -2,6 +2,7 @@ package com.intellij.platform.lsp.impl.features.quickFix;
 
 import com.intellij.platform.lsp.api.customization.LspIntentionAction;
 import com.intellij.platform.lsp.localize.LspLocalize;
+import consulo.annotation.access.RequiredReadAction;
 import consulo.application.Application;
 import consulo.application.ReadAction;
 import consulo.application.dumb.DumbAware;
@@ -9,6 +10,7 @@ import consulo.application.progress.ProgressManager;
 import consulo.codeEditor.Editor;
 import consulo.component.ProcessCanceledException;
 import consulo.language.editor.intention.IntentionAction;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.lsp.impl.compat.ActionContextElement;
@@ -25,8 +27,7 @@ import java.util.function.Supplier;
  * {@link LspIntentionAction} object holds the {@link CodeAction} object, which is a response from the LSP server that contains all the information
  * needed to make this class actionable.
  * <p>
- * {@code IntentionAction} has no {@code getFamilyName()} and no {@code generatePreview()};
- * {@link #getFamilyName()} is a plain method, and there is no preview.
+ * {@code IntentionAction} has no {@code getFamilyName()}; {@link #getFamilyName()} is a plain method.
  * <p>
  * The Alt+Enter handler ({@code ShowIntentionActionsHandler}) calls
  * {@code isAvailable} on the UI thread and its background {@code ShowIntentionsPass} does not run in the desktop editor
@@ -117,6 +118,13 @@ public abstract class LspIntentionActionWrapperBase implements IntentionAction, 
             ourCanceledActionContext = ActionContextElement.getActionThreadContext();
             return null;
         }
+    }
+
+    @Override
+    @RequiredReadAction
+    public IntentionPreviewInfo generatePreview(Project project, Editor editor, PsiFile psiFile) {
+        LspIntentionAction action = getLspIntentionAction();
+        return action != null ? action.generatePreview(project, editor, psiFile) : IntentionPreviewInfo.EMPTY;
     }
 
     @Override
